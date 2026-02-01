@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>故障モード別・波形診断マップ（拡充版） | 勉強会資料</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Inter:wght@400;600;700&display=swap');
+
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+    
+    :root {
+        --primary: #6366f1;
+        --primary-dark: #4f46e5;
+        --secondary: #8b5cf6;
+        --accent: #06b6d4;
+        --success: #10b981;
+        --warning: #f59e0b;
+        --danger: #ef4444;
+        --bg-light: #f8fafc;
+        --bg-card: #ffffff;
+        --text-primary: #0f172a;
+        --text-secondary: #64748b;
+        --border: #e2e8f0;
+    }
+    
+    body {
+        font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background: var(--bg-light);
+        color: var(--text-primary);
+        overflow-x: hidden;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+    
+    .slide-container {
+        min-height: 100vh;
+        padding: 16px 12px 90px 12px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+    }
+    
+    .slide {
+        display: none;
+        width: 100%;
+        max-width: 900px;
+        background: var(--bg-card);
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        padding: 20px 16px;
+        position: relative;
+        animation: slideIn 0.3s ease;
+        margin: 0 auto;
+    }
+    
+    .slide.active {
+        display: block;
+    }
+    
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    h1 {
+        font-size: clamp(1.375rem, 5vw, 1.875rem);
+        font-weight: 700;
+        color: var(--primary);
+        margin-bottom: 8px;
+        line-height: 1.3;
+    }
+    
+    h2 {
+        font-size: clamp(1.125rem, 4vw, 1.5rem);
+        color: var(--text-primary);
+        margin-bottom: 16px;
+        padding-bottom: 8px;
+        border-bottom: 2px solid var(--primary);
+        font-weight: 700;
+    }
+    
+    h3 {
+        font-size: clamp(0.9375rem, 3vw, 1.0625rem);
+        color: var(--text-primary);
+        margin: 16px 0 10px 0;
+        font-weight: 600;
+    }
+    
+    .subtitle {
+        font-size: clamp(0.8125rem, 3vw, 0.9375rem);
+        color: var(--text-secondary);
+        margin-bottom: 20px;
+        line-height: 1.5;
+    }
+    
+    .concept-box {
+        background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+        border-radius: 10px;
+        padding: 16px;
+        margin: 16px 0;
+        border-left: 4px solid var(--warning);
+    }
+    
+    .concept-box h3 {
+        color: #92400e;
+        margin-top: 0;
+        font-size: clamp(0.9375rem, 3vw, 1.0625rem);
+    }
+    
+    .concept-list {
+        list-style: none;
+        font-size: clamp(0.8125rem, 3vw, 0.9375rem);
+        line-height: 1.7;
+        color: var(--text-primary);
+        font-weight: 500;
+    }
+    
+    .concept-list li {
+        margin: 10px 0;
+        padding-left: 20px;
+        position: relative;
+    }
+    
+    .concept-list li::before {
+        content: '●';
+        position: absolute;
+        left: 0;
+        color: var(--danger);
+    }
+    
+    /* テーブル：スマホ完全対応 */
+    .table-wrapper {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        margin: 12px -16px;
+        padding: 0 16px 8px 16px;
+    }
+    
+    table {
+        width: 100%;
+        min-width: 600px;
+        border-collapse: collapse;
+        font-size: clamp(0.6875rem, 2.5vw, 0.8125rem);
+        background: white;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    
+    th {
+        background: var(--primary);
+        color: white;
+        padding: 10px 6px;
+        text-align: left;
+        font-weight: 600;
+        font-size: clamp(0.6875rem, 2.5vw, 0.8125rem);
+        white-space: nowrap;
+    }
+    
+    td {
+        padding: 8px 6px;
+        border-bottom: 1px solid var(--border);
+        line-height: 1.4;
+    }
+    
+    tr:nth-child(even) {
+        background-color: #f8fafc;
+    }
+    
+    .matrix-table {
+        min-width: 700px;
+    }
+    
+    .matrix-table td {
+        text-align: center;
+        font-size: clamp(0.875rem, 3.5vw, 1rem);
+        font-weight: bold;
+    }
+    
+    .high { color: var(--danger); }
+    .medium { color: var(--warning); }
+    .low { color: var(--text-secondary); }
+    
+    .legend {
+        margin-top: 12px;
+        padding: 12px;
+        background: #f8fafc;
+        border-radius: 8px;
+        font-size: clamp(0.8125rem, 2.5vw, 0.9375rem);
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    .feature-group {
+        background: #f1f5f9;
+        border-radius: 8px;
+        padding: 14px;
+        margin: 12px 0;
+        border-left: 4px solid var(--accent);
+    }
+    
+    .feature-group h3 {
+        color: #0369a1;
+        margin-top: 0;
+        margin-bottom: 8px;
+    }
+    
+    .feature-item {
+        font-size: clamp(0.8125rem, 2.5vw, 0.875rem);
+        line-height: 1.6;
+        margin: 6px 0;
+        padding-left: 16px;
+        position: relative;
+    }
+    
+    .feature-item::before {
+        content: '▸';
+        position: absolute;
+        left: 0;
+        color: var(--accent);
+    }
+    
+    .feature-item strong {
+        color: var(--text-primary);
+    }
+    
+    .warning-box, .info-box {
+        border-radius: 10px;
+        padding: 14px;
+        margin: 14px 0;
+    }
+    
+    .warning-box {
+        background: #fef2f2;
+        border-left: 4px solid var(--danger);
+    }
+    
+    .warning-box h3 {
+        color: #991b1b;
+        margin-top: 0;
+    }
+    
+    .info-box {
+        background: #eff6ff;
+        border-left: 4px solid var(--accent);
+    }
+    
+    .info-box h3 {
+        color: #075985;
+        margin-top: 0;
+    }
+    
+    .warning-box p, .info-box p {
+        font-size: clamp(0.8125rem, 3vw, 0.9375rem);
+        line-height: 1.6;
+        margin: 10px 0;
+    }
+    
+    .code-block {
+        background: #1e293b;
+        color: #a5f3fc;
+        padding: 14px;
+        border-radius: 10px;
+        font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
+        margin: 14px 0;
+        font-size: clamp(0.6875rem, 2.5vw, 0.8125rem);
+        line-height: 1.7;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    
+    .code-block .keyword {
+        color: #c084fc;
+        font-weight: 600;
+    }
+    
+    .code-block .arrow {
+        color: #fbbf24;
+    }
+    
+    .key-message {
+        background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+        color: white;
+        padding: 20px 16px;
+        border-radius: 10px;
+        text-align: center;
+        margin: 16px 0;
+        font-size: clamp(0.8125rem, 3vw, 0.9375rem);
+        font-weight: 600;
+    }
+    
+    .key-message div {
+        margin: 10px 0;
+        font-size: clamp(0.9375rem, 4vw, 1.125rem);
+    }
+    
+    .slide-number {
+        position: absolute;
+        bottom: 12px;
+        right: 16px;
+        font-size: 0.8125rem;
+        color: var(--text-secondary);
+        font-weight: 500;
+    }
+    
+    .navigation {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: rgba(255,255,255,0.98);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        display: flex;
+        gap: 8px;
+        padding: 10px 12px;
+        box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+        z-index: 1000;
+    }
+    
+    .nav-btn {
+        flex: 1;
+        background: var(--primary);
+        color: white;
+        border: none;
+        padding: 12px 16px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 0.875rem;
+        font-weight: 600;
+        transition: all 0.2s;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+    
+    .nav-btn:active {
+        transform: scale(0.98);
+        background: var(--primary-dark);
+    }
+    
+    .intro-note {
+        text-align: center;
+        color: var(--text-secondary);
+        font-size: clamp(0.875rem, 3vw, 1rem);
+        margin-top: 40px;
+        padding: 12px;
+        background: #f1f5f9;
+        border-radius: 8px;
+    }
+    
+    /* タブレット以上 */
+    @media (min-width: 768px) {
+        .slide-container {
+            padding: 32px 20px 100px 20px;
+        }
+        
+        .slide {
+            padding: 32px;
+        }
+        
+        .table-wrapper {
+            margin: 16px 0;
+            padding: 0;
+        }
+        
+        table {
+            min-width: auto;
+        }
+        
+        .navigation {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: auto;
+            background: rgba(255,255,255,0.98);
+            border-radius: 40px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            padding: 8px 12px;
+        }
+        
+        .nav-btn {
+            min-width: 100px;
+        }
+        
+        .nav-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+    }
+    
+    /* デスクトップ */
+    @media (min-width: 1024px) {
+        h1 {
+            font-size: 2rem;
+        }
+        
+        h2 {
+            font-size: 1.625rem;
+        }
+        
+        table {
+            font-size: 0.875rem;
+        }
+        
+        th {
+            font-size: 0.875rem;
+            padding: 12px 8px;
+        }
+        
+        td {
+            padding: 10px 8px;
+        }
+    }
+    
+    @media print {
+        body {
+            background: white;
+        }
+        .slide {
+            page-break-after: always;
+            display: block !important;
+            height: auto;
+            box-shadow: none;
+            margin-bottom: 40px;
+        }
+        .navigation {
+            display: none;
+        }
+    }
+    
+    /* ダークモード対応 */
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --bg-light: #0f172a;
+            --bg-card: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border: #334155;
+        }
+        
+        .slide {
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        
+        tr:nth-child(even) {
+            background-color: #1e293b;
+        }
+        
+        .legend, .intro-note, .feature-group {
+            background: #334155;
+        }
+    }
+</style>
+
+</head>
+<body>
+    <div class="slide-container">
+        <!-- Slide 0: Title -->
+        <div class="slide active">
+            <h1>故障モード別・波形診断マップ<br><small style="font-size: 0.6em; color: #64748b;">（拡充版）</small></h1>
+            <div class="subtitle">設備異常を見逃さないための特徴量活用ガイド</div>
+
+```
+        <div class="concept-box">
+            <h3>🎯 今日覚えて帰ってほしいこと</h3>
+            <ul class="concept-list">
+                <li><strong>RMS</strong>は「<span style="color: #e74c3c;">異常の有無</span>」</li>
+                <li><strong>THD・高調波</strong>は「<span style="color: #3498db;">異常の種類</span>」</li>
+                <li><strong>分調波・衝撃</strong>は「<span style="color: #e67e22;">危険信号</span>」</li>
+                <li><strong>帯域・包絡</strong>は「<span style="color: #10b981;">決定打</span>」</li>
+            </ul>
+        </div>
+        
+        <div class="intro-note">
+            スワイプまたは下のボタンでページ送り<br>
+            <small>横画面推奨（表が見やすくなります）</small>
+        </div>
+        
+        <div class="slide-number">0 / 7</div>
+    </div>
+
+    <!-- Slide 1: 故障モード別診断マップ -->
+    <div class="slide">
+        <h2>📊 故障モード別・波形診断マップ</h2>
+        
+        <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>故障モード</th>
+                    <th>波形イメージ</th>
+                    <th>決定打の特徴量</th>
+                    <th>判断ロジック</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>① アンバランス</strong><br>(質量偏心)</td>
+                    <td>🔵 綺麗なサイン波が大きくなる</td>
+                    <td><strong>1f₀ RMS</strong><br>1f₀/全RMS比<br>位相安定性</td>
+                    <td>1f₀だけ増加。THD低いまま。回転数²に比例 → 偏心疑い</td>
+                </tr>
+                <tr>
+                    <td><strong>② ミスアライメント</strong><br>(芯ずれ)</td>
+                    <td>M字・歪んだ波形</td>
+                    <td><strong>2f₀ RMS</strong><br>2f₀/1f₀比<br>偶数高調波合計</td>
+                    <td>2f₀が顕著。波形が歪む = THD上昇</td>
+                </tr>
+                <tr>
+                    <td><strong>③ ガタ・緩み</strong><br>(Backlash)</td>
+                    <td>下半分潰れる<br>周期が崩れる</td>
+                    <td><strong>0.5f₀帯域RMS</strong><br>衝撃回数<br>尖度/IF</td>
+                    <td>⚠️ 危険信号。0.5f₀出現 → 締結確認<br><small style="color: #e74c3c;">※接触が周期毎に変わるため半分の成分出現</small></td>
+                </tr>
+                <tr>
+                    <td><strong>④ 軸受損傷</strong><br>(初期)</td>
+                    <td>周期性ない<br>チクチク衝撃</td>
+                    <td><strong>包絡RMS</strong><br>BPFO/BPFI帯域<br>CF/尖度<br>Spectral Entropy</td>
+                    <td>RMSは増えないが衝撃・包絡が先行<br><small style="color: #e74c3c;">※CF>3, 包絡の特性周波数で確定</small></td>
+                </tr>
+                <tr>
+                    <td><strong>⑤ 電気系異常</strong><br>(モータ)</td>
+                    <td>うなり音のような複雑波形</td>
+                    <td><strong>電源周波数帯</strong><br>サイドバンド<br>奇数高調波合計</td>
+                    <td>回転数無関係な周波数出現<br><small style="color: #3498db;">※例：60Hz, 120Hz, 60Hz±f₀</small></td>
+                </tr>
+                <tr>
+                    <td><strong>⑥ 共振</strong></td>
+                    <td>特定回転数で急増</td>
+                    <td><strong>共振帯域RMS</strong><br>Spectral Centroid<br>回転数掃引</td>
+                    <td>固有振動数で急増・急減。重心が高周波へ移動</td>
+                </tr>
+            </tbody>
+        </table>
+        </div>
+        
+        <div class="slide-number">1 / 7</div>
+    </div>
+
+    <!-- Slide 2: 拡充版マトリクス -->
+    <div class="slide">
+        <h2>🎯 特徴量マトリクス（拡充版）</h2>
+        
+        <div class="table-wrapper">
+        <table class="matrix-table">
+            <thead>
+                <tr>
+                    <th>故障モード</th>
+                    <th>全RMS</th>
+                    <th>1f₀</th>
+                    <th>2f₀〜</th>
+                    <th>0.5f₀</th>
+                    <th>THD</th>
+                    <th>帯域RMS</th>
+                    <th>包絡</th>
+                    <th>衝撃系</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="text-align: left; font-weight: bold; font-size: 0.75rem;">アンバランス</td>
+                    <td class="high">🔴</td>
+                    <td class="high">🔴</td>
+                    <td class="low">⚪</td>
+                    <td class="low">⚪</td>
+                    <td class="low">⚪</td>
+                    <td class="low">⚪</td>
+                    <td class="low">⚪</td>
+                    <td class="low">⚪</td>
+                </tr>
+                <tr>
+                    <td style="text-align: left; font-weight: bold; font-size: 0.75rem;">ミスアライメント</td>
+                    <td class="medium">🟡</td>
+                    <td class="medium">🟡</td>
+                    <td class="high">🔴</td>
+                    <td class="low">⚪</td>
+                    <td class="high">🔴</td>
+                    <td class="low">⚪</td>
+                    <td class="low">⚪</td>
+                    <td class="low">⚪</td>
+                </tr>
+                <tr>
+                    <td style="text-align: left; font-weight: bold; font-size: 0.75rem;">ガタ・緩み</td>
+                    <td class="medium">🟡</td>
+                    <td class="low">⚪</td>
+                    <td class="medium">🟡</td>
+                    <td class="high">🔴</td>
+                    <td class="medium">🟡</td>
+                    <td class="medium">🟡</td>
+                    <td class="medium">🟡</td>
+                    <td class="high">🔴</td>
+                </tr>
+                <tr>
+                    <td style="text-align: left; font-weight: bold; font-size: 0.75rem;">軸受（初期）</td>
+                    <td class="low">⚪</td>
+                    <td class="low">⚪</td>
+                    <td class="low">⚪</td>
+                    <td class="low">⚪</td>
+                    <td class="low">⚪</td>
+                    <td class="high">🔴</td>
+                    <td class="high">🔴</td>
+                    <td class="high">🔴</td>
+                </tr>
+                <tr>
+                    <td style="text-align: left; font-weight: bold; font-size: 0.75rem;">電気系</td>
+                    <td class="medium">🟡</td>
+                    <td class="low">⚪</td>
+                    <td class="high">🔴</td>
+                    <td class="low">⚪</td>
+                    <td class="high">🔴</td>
+                    <td class="high">🔴</td>
+                    <td class="low">⚪</td>
+                    <td class="low">⚪</td>
+                </tr>
+                <tr>
+                    <td style="text-align: left; font-weight: bold; font-size: 0.75rem;">共振</td>
+                    <td class="high">🔴</td>
+                    <td class="high">🔴</td>
+                    <td class="medium">🟡</td>
+                    <td class="low">⚪</td>
+                    <td class="medium">🟡</td>
+                    <td class="high">🔴</td>
+                    <td class="low">⚪</td>
+                    <td class="medium">🟡</td>
+                </tr>
+            </tbody>
+        </table>
+        </div>
+        
+        <div class="legend">
+            <span class="high">🔴 顕著に反応</span>
+            <span class="medium">🟡 反応あり</span>
+            <span class="low">⚪ 反応薄</span>
+        </div>
+        
+        <div class="slide-number">2 / 7</div>
+    </div>
+
+    <!-- Slide 3: 時間領域特徴量 -->
+    <div class="slide">
+        <h2>⏱️ 時間領域の追加特徴量</h2>
+        
+        <div class="feature-group">
+            <h3>🔹 基本統計量（非ガウス性検出）</h3>
+            <div class="feature-item"><strong>Peak / Peak-to-Peak (P2P)</strong>：最大振幅。衝撃の大きさ</div>
+            <div class="feature-item"><strong>Skewness（歪度）</strong>：波形の非対称性。片側衝撃で±に振れる</div>
+            <div class="feature-item"><strong>過閾値率</strong>：閾値超え回数/全サンプル。衝撃頻度の定量化</div>
+        </div>
+        
+        <div class="feature-group">
+            <h3>🔹 衝撃指標ファミリー（CFの仲間）</h3>
+            <div class="feature-item"><strong>Crest Factor (CF)</strong>：Peak/RMS。一般的な衝撃指標（>3で要注意）</div>
+            <div class="feature-item"><strong>Impulse Factor (IF)</strong>：Peak/平均絶対値。CFより鋭敏</div>
+            <div class="feature-item"><strong>Clearance Factor</strong>：Peak/二乗平均平方根。軸受初期に強い</div>
+            <div class="feature-item"><strong>Shape Factor</strong>：RMS/平均絶対値。波形の"尖り具合"</div>
+        </div>
+        
+        <div class="info-box">
+            <h3>💡 使い分けのコツ</h3>
+            <p>
+                <strong>軸受初期・接触不良</strong>：CF, IF, Clearance Factor<br>
+                <strong>ガタ・片当たり</strong>：Skewness（符号に注目）<br>
+                <strong>衝撃頻度</strong>：過閾値率、ゼロクロス率<br>
+                <strong>波形劣化モニタ</strong>：Shape Factor, 尖度
+            </p>
+        </div>
+        
+        <div class="slide-number">3 / 7</div>
+    </div>
+
+    <!-- Slide 4: 周波数領域特徴量 -->
+    <div class="slide">
+        <h2>📈 周波数領域の追加特徴量</h2>
+        
+        <div class="feature-group">
+            <h3>🔹 帯域別RMS（Band RMS）</h3>
+            <div class="feature-item"><strong>低域帯（0-10Hz）</strong>：アンバランス、ミスアライメント</div>
+            <div class="feature-item"><strong>中域帯（10-1kHz）</strong>：ギヤ、回転同期成分</div>
+            <div class="feature-item"><strong>高域帯（1k-10kHz）</strong>：軸受、摩擦、衝撃</div>
+            <div class="feature-item"><strong>共振帯域（固有振動数±10%）</strong>：共振診断</div>
+        </div>
+        
+        <div class="feature-group">
+            <h3>🔹 スペクトル形状指標</h3>
+            <div class="feature-item"><strong>Spectral Centroid（重心）</strong>：周波数分布の中心。高周波化で上昇</div>
+            <div class="feature-item"><strong>Spectral Bandwidth（広がり）</strong>：周波数のばらつき。異常で拡大</div>
+            <div class="feature-item"><strong>Spectral Entropy（エントロピー）</strong>：スペクトルの散らばり。白色化で上昇</div>
+            <div class="feature-item"><strong>Top1/Top2比</strong>：最大ピーク/2番目のピーク。支配成分の明確さ</div>
+        </div>
+        
+        <div class="info-box">
+            <h3>💡 実務での効き目</h3>
+            <p>
+                <strong>軸受初期</strong>：高域RMS↑、Entropy↑（広帯域ノイズ化）<br>
+                <strong>共振</strong>：Centroid移動、共振帯域RMS急増<br>
+                <strong>電気系</strong>：低域に線スペクトル、Entropy低（トーナル）<br>
+                <strong>劣化トレンド</strong>：Centroid上昇、Bandwidth拡大
+            </p>
+        </div>
+        
+        <div class="slide-number">4 / 7</div>
+    </div>
+
+    <!-- Slide 5: 包絡・軸受特化 -->
+    <div class="slide">
+        <h2>🎯 包絡解析・軸受特化特徴量</h2>
+        
+        <div class="feature-group">
+            <h3>🔹 包絡（Envelope）スペクトル</h3>
+            <div class="feature-item"><strong>包絡処理</strong>：高周波帯をバンドパス→絶対値→FFT。衝撃の周期性を可視化</div>
+            <div class="feature-item"><strong>包絡帯域RMS</strong>：包絡スペクトルの特定帯域エネルギー</div>
+            <div class="feature-item"><strong>包絡尖度</strong>：包絡波形の尖度。軸受初期診断の決定打</div>
+        </div>
+        
+        <div class="feature-group">
+            <h3>🔹 軸受特性周波数（BCF: Bearing Characteristic Frequencies）</h3>
+            <div class="feature-item"><strong>BPFO（Ball Pass Freq Outer）</strong>：外輪欠陥周波数。包絡で顕著に出現</div>
+            <div class="feature-item"><strong>BPFI（Ball Pass Freq Inner）</strong>：内輪欠陥周波数。回転速度変動で変化</div>
+            <div class="feature-item"><strong>BSF（Ball Spin Freq）</strong>：転動体欠陥周波数</div>
+            <div class="feature-item"><strong>FTF（Fundamental Train Freq）</strong>：保持器周波数</div>
+        </div>
+        
+        <div class="warning-box">
+            <h3>⚠️ 実装のポイント</h3>
+            <p>
+                • 包絡は<strong>2-10kHzをバンドパス</strong>してから処理<br>
+                • BPFO/BPFI値は<strong>軸受型番から計算</strong>（回転数×係数）<br>
+                • <strong>±数Hzの帯域積分</strong>で特性周波数成分を定量化<br>
+                • サイドバンド（BPFO±f₀）出現で損傷確定
+            </p>
+        </div>
+        
+        <div class="slide-number">5 / 7</div>
+    </div>
+
+    <!-- Slide 6: if文ロジック拡充版 -->
+    <div class="slide">
+        <h2>💻 現場で使える if 文ロジック（拡充版）</h2>
+        
+        <div class="code-block">
+
+<span class="keyword">IF</span> 1f₀↑ <span class="keyword">AND</span> THD低 <span class="keyword">AND</span> 1f₀/全RMS高
+<span class="arrow">→</span> アンバランス確定
+
+<span class="keyword">IF</span> 2f₀↑ <span class="keyword">AND</span> 2f₀/1f₀>0.5
+<span class="arrow">→</span> ミスアライメント確定
+
+<span class="keyword">IF</span> 0.5f₀帯域↑ <span class="keyword">OR</span> 衝撃回数↑
+<span class="arrow">→</span> ガタ・緩み（即点検）
+
+<span class="keyword">IF</span> 高域RMS↑ <span class="keyword">AND</span> 包絡尖度>4 <span class="keyword">AND</span> BPFO/BPFI検出
+<span class="arrow">→</span> 軸受損傷確定（損傷箇所も特定）
+
+<span class="keyword">IF</span> 60Hz帯域↑ <span class="keyword">OR</span> サイドバンド(60±f₀)検出
+<span class="arrow">→</span> 電気系異常
+
+<span class="keyword">IF</span> 共振帯RMS↑ <span class="keyword">AND</span> 回転数掃引で急増点あり
+<span class="arrow">→</span> 共振
+
+<span class="keyword">IF</span> Spectral Entropy↑ <span class="keyword">AND</span> Centroid上昇
+<span class="arrow">→</span> 劣化進行（早期警報）
+</div>
+
+```
+        <div style="background: #e0f2f1; padding: 16px; border-radius: 8px; margin-top: 16px; border-left: 4px solid #26a69a;">
+            <h3 style="color: #00695c; margin-top: 0;">📌 実装の優先順位</h3>
+            <p style="font-size: clamp(0.8125rem, 3vw, 0.9375rem); line-height: 1.6; color: #0f172a;">
+                <strong>Level 1（必須）</strong>：全RMS, 1f₀, 2f₀, 0.5f₀, CF<br>
+                <strong>Level 2（推奨）</strong>：帯域RMS, THD, 包絡尖度<br>
+                <strong>Level 3（高度）</strong>：BPFO/BPFI, Spectral Entropy, サイドバンド
+            </p>
+        </div>
+        
+        <div class="slide-number">6 / 7</div>
+    </div>
+
+    <!-- Slide 7: まとめ -->
+    <div class="slide">
+        <h2>🎓 覚えて帰ってほしいこと</h2>
+        
+        <div class="key-message">
+            <div>🌡️ RMSは<strong>体温</strong></div>
+            <div>🩸 THDは<strong>血液検査</strong></div>
+            <div>🚨 分調波・衝撃は<strong>救急アラーム</strong></div>
+            <div>🔬 包絡・帯域は<strong>精密検査</strong></div>
+        </div>
+        
+        <div style="background: #f8fafc; padding: 20px; border-radius: 12px; margin-top: 20px;">
+            <h3 style="color: #0f172a; margin-top: 0;">📋 特徴量選定の3原則</h3>
+            <div style="font-size: clamp(0.8125rem, 3vw, 0.9375rem); line-height: 1.7;">
+                <p style="margin: 8px 0;"><strong style="color: #6366f1;">① 粗から密へ</strong>：全RMS → 帯域RMS → 特性周波数</p>
+                <p style="margin: 8px 0;"><strong style="color: #6366f1;">② 時間×周波数</strong>：両ドメインで相補的に診断</p>
+                <p style="margin: 8px 0;"><strong style="color: #6366f1;">③ 設備特性を考慮</strong>：回転機なら包絡、往復動なら衝撃系</p>
+            </div>
+        </div>
+        
+        <div style="background: #fef3c7; padding: 16px; border-radius: 10px; margin-top: 16px; border-left: 4px solid #f59e0b;">
+            <h3 style="color: #92400e; margin-top: 0;">🎯 今後の学習ステップ</h3>
+            <div style="font-size: clamp(0.8125rem, 3vw, 0.875rem); line-height: 1.6;">
+                <p style="margin: 6px 0;">✅ 自設備で基本4特徴（RMS/1f₀/CF/高域RMS）を実装</p>
+                <p style="margin: 6px 0;">✅ 軸受がある設備には包絡解析を追加</p>
+                <p style="margin: 6px 0;">✅ 機械学習する場合は帯域RMS+Spectral系を追加</p>
+            </div>
+        </div>
+        
+        <div style="text-align: center; margin-top: 28px; font-size: clamp(0.9375rem, 3vw, 1.0625rem); color: #64748b;">
+            <p>ご清聴ありがとうございました</p>
+        </div>
+        
+        <div class="slide-number">7 / 7</div>
+    </div>
+</div>
+
+<div class="navigation">
+    <button class="nav-btn" onclick="previousSlide()">← 前へ</button>
+    <button class="nav-btn" onclick="nextSlide()">次へ →</button>
+</div>
+
+<script>
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.slide');
+    
+    function showSlide(n) {
+        slides.forEach(slide => slide.classList.remove('active'));
+        currentSlide = (n + slides.length) % slides.length;
+        slides[currentSlide].classList.add('active');
+        window.scrollTo(0, 0);
+    }
+    
+    function nextSlide() {
+        showSlide(currentSlide + 1);
+    }
+    
+    function previousSlide() {
+        showSlide(currentSlide - 1);
+    }
+    
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'ArrowRight' || e.key === ' ') {
+            e.preventDefault();
+            nextSlide();
+        } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            previousSlide();
+        }
+    });
+    
+    let touchStartX = 0;
+    let touchEndX = 0;
+    
+    document.addEventListener('touchstart', function(e) {
+        touchStartX = e.changedTouches[0].screenX;
+    }, false);
+    
+    document.addEventListener('touchend', function(e) {
+        touchEndX = e.changedTouches[0].screenX;
+        handleSwipe();
+    }, false);
+    
+    function handleSwipe() {
+        const swipeThreshold = 50;
+        if (touchEndX < touchStartX - swipeThreshold) {
+            nextSlide();
+        }
+        if (touchEndX > touchStartX + swipeThreshold) {
+            previousSlide();
+        }
+    }
+    
+    showSlide(0);
+</script>
+
+
+</body>
+</html>
